@@ -1,0 +1,6 @@
+rembg
+pillow
+numpy
+opencv-python
+streamlit
+reportlab

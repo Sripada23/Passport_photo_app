@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>AI-Powered Photo Capture App</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f9;
+      text-align: center;
+      padding: 30px;
+    }
+    .card {
+      background: white;
+      border-radius: 10px;
+      padding: 20px;
+      width: 400px;
+      margin: auto;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+    h2 { margin-bottom: 10px; }
+    label { font-weight: bold; display: block; margin: 10px 0 5px; }
+    select, input {
+      width: 100%;
+      padding: 8px;
+      margin-bottom: 15px;
+    }
+    button {
+      background: #007bff;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 5px;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 10px;
+    }
+    button:disabled {
+      background: #999;
+    }
+    img {
+      margin-top: 15px;
+      max-width: 100%;
+      border: 2px solid #ccc;
+      border-radius: 6px;
+    }
+    #downloadBtn {
+      display: none;
+      background: #28a745;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>AI-Powered Photo Capture App</h2>
+
+    <label for="mode">Choose Mode:</label>
+    <select id="mode">
+      <option value="remove-bg">Background Remover</option>
+      <option value="passport">Passport Photo</option>
+    </select>
+
+    <!-- Background (only for passport mode) -->
+    <div id="bgGroup" style="display:none;">
+      <label for="bg">Background:</label>
+      <select id="bg">
+        <option value="white">White</option>
+        <option value="blue">Blue</option>
+      </select>
+    </div>
+
+    <!-- Border (only for passport mode) -->
+    <div id="borderGroup" style="display:none;">
+      <label for="border">Border (px):</label>
+      <input type="number" id="border" value="8" min="0">
+    </div>
+
+    <label for="file">Upload Image:</label>
+    <input type="file" id="file">
+
+    <button id="generateBtn">Generate</button>
+    <button id="downloadBtn">⬇ Download</button>
+
+    <p id="status"></p>
+    <img id="result" style="display:none;" />
+  </div>
+
+  <script>
+    const modeSelect = document.getElementById("mode");
+    const bgGroup = document.getElementById("bgGroup");
+    const borderGroup = document.getElementById("borderGroup");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const resultImg = document.getElementById("result");
+    let lastBlob = null; // store generated blob
+
+    // Toggle background & border inputs
+    modeSelect.addEventListener("change", () => {
+      if (modeSelect.value === "passport") {
+        bgGroup.style.display = "block";
+        borderGroup.style.display = "block";
+      } else {
+        bgGroup.style.display = "none";
+        borderGroup.style.display = "none";
+      }
+    });
+
+    // Generate button click
+    document.getElementById("generateBtn").addEventListener("click", async () => {
+      const mode = modeSelect.value;
+      const fileInput = document.getElementById("file");
+
+      if (!fileInput.files.length) {
+        alert("Please upload an image first.");
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("file", fileInput.files[0]);
+
+      let url = "";
+      if (mode === "remove-bg") {
+        url = `/remove-bg/`;
+      } else {
+        const bg = document.getElementById("bg").value;
+        const border = document.getElementById("border").value;
+        url = `/passport/?bg=${bg}&border=${border}`;
+      }
+
+      const status = document.getElementById("status");
+      status.textContent = "Generating...";
+      resultImg.style.display = "none";
+      downloadBtn.style.display = "none";
+
+      try {
+        const res = await fetch(url, { method: "POST", body: formData });
+        if (!res.ok) throw new Error("Failed to generate image");
+
+        const blob = await res.blob();
+        lastBlob = blob; // save blob for download
+        const objectUrl = URL.createObjectURL(blob);
+
+        resultImg.src = objectUrl;
+        resultImg.style.display = "block";
+        status.textContent = "✅ Done!";
+        downloadBtn.style.display = "block";
+      } catch (err) {
+        console.error(err);
+        status.textContent = "❌ Error generating image";
+      }
+    });
+
+    // Download button click
+    downloadBtn.addEventListener("click", () => {
+      if (!lastBlob) return;
+      const link = document.createElement("a");
+      const mode = modeSelect.value;
+      const ext = mode === "remove-bg" ? "png" : "jpg";
+      link.href = URL.createObjectURL(lastBlob);
+      link.download = `output.${ext}`;
+      link.click();
+    });
+
+    // Trigger toggle on page load
+    modeSelect.dispatchEvent(new Event("change"));
+  </script>
+</body>
+</html>
